@@ -1,0 +1,27 @@
+#!/bin/bash
+
+set -e
+
+volume_adjustment=$1
+default_display=1
+display="${2:-$default_display}"
+vcp=62
+
+print_usage() {
+    echo "Usage: $0 <adjustment> <display>"
+}
+
+if [ -z "$volume_adjustment" ]; then
+  echo "Error: Adjustment not provided."
+  print_usage
+  exit 1
+fi
+
+bus=$(ddc-bus-get "$display")
+current_volume=$(ddc-get "$vcp" --bus "$bus")
+new_volume=$((current_volume + volume_adjustment))
+
+if [ "$new_volume" -gt 100 ]; then new_volume=100; fi
+if [ "$new_volume" -lt 0 ]; then new_volume=0; fi
+
+ddc-set "$vcp" "$new_volume" --bus "$bus"

@@ -1,0 +1,27 @@
+#!/bin/bash
+
+set -e
+
+brightness_adjustment=$1
+default_display=1
+display="${2:-$default_display}"
+vcp=10
+
+print_usage() {
+    echo "Usage: $0 <adjustment> <display>"
+}
+
+if [ -z "$brightness_adjustment" ]; then
+  echo "Error: Adjustment not provided."
+  print_usage
+  exit 1
+fi
+
+bus=$(ddc-bus-get "$display")
+current_brightness=$(ddc-get "$vcp" --bus "$bus")
+new_brightness=$((current_brightness + brightness_adjustment))
+
+if [ "$new_brightness" -gt 100 ]; then new_brightness=100; fi
+if [ "$new_brightness" -lt 0 ]; then new_brightness=0; fi
+
+ddc-set "$vcp" "$new_brightness" --bus "$bus"

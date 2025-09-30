@@ -1,0 +1,16 @@
+#!/bin/bash
+
+set -e
+
+default_display=1
+display="${1:-$default_display}"
+vcp="8D"
+
+bus=$(ddc-bus-get "$display")
+current=$(ddc-get "$vcp" --bus "$bus")
+
+if [ "$current" = "x02" ]; then
+    ddc-set "$vcp" "1" --bus "$bus"
+else
+    ddc-set "$vcp" "2" --bus "$bus"
+fi

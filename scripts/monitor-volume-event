@@ -1,0 +1,58 @@
+#!/bin/bash
+
+set -e
+
+event=$1
+default_display=1
+display="${2:-$default_display}"
+step=5
+
+print_usage() {
+    echo "Usage: $0 <event> <display>"
+}
+
+if [ -z "$event" ]; then
+  echo "Error: Event not provided."
+  print_usage
+  exit 1
+fi
+
+lock_system_volume() {
+    pactl set-sink-volume @DEFAULT_SINK@ 100%
+}
+
+get_host_volume() {
+    pactl get-sink-volume @DEFAULT_SINK@ | grep -Po '[0-9]+(?=%)' | head -1
+}
+
+handle_volume_up() {
+    monitor-volume-set "$step" "$display"
+}
+
+handle_volume_down() {
+    monitor-volume-set "$((step * -1))" "$display"
+}
+
+handle_volume_mute() {
+    monitor-volume-mute
+}
+
+handle_volume() {
+    local direction="$1"
+
+    if ddc-bus-get "$display" > /dev/null 2>&1 ; then
+        case "$direction" in
+            up)
+                handle_volume_up 
+                ;;
+            down)
+                handle_volume_down 
+                ;;
+            mute)
+                handle_volume_mute 
+                ;;
+        esac
+    fi
+}
+
+handle_volume "$event"
