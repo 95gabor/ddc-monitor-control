@@ -4,25 +4,32 @@ set -e
 
 cache_file="$HOME/.ddcutil_cache"
 touch "$cache_file"
+ttl=60
 
 get_bus() {
   local display="$1"
   local bus
   local skip=0
   local found_serial=""
+  local now
+  local cached_ts
 
-  bus=$(grep "^display_$display=" "$cache_file" | cut -d'=' -f2)
-  if [[ -n "$bus" ]]; then
-    echo "/dev/i2c-$bus"
-    return
+  now=$(date +%s)
+
+  if grep -q "^display_$display=" "$cache_file"; then
+    line=$(grep "^display_$display=" "$cache_file")
+    bus="${line%%:*}"
+    cached_ts="${line##*:}"
+
+    if (( now - cached_ts < ttl )); then
+      echo "/dev/i2c-${bus#*=}"
+      return
+    fi
+    grep -v "^display_$display=" "$cache_file" > "$cache_file.tmp" && mv "$cache_file.tmp" "$cache_file"
   fi
 
   while IFS= read -r line; do
-    if [[ "$line" =~ Invalid\ display ]]; then
-      skip=1
-      found_serial=""
-      continue
-    fi
+    [[ "$line" =~ Invalid\ display ]] && { skip=1; found_serial=""; continue; }
 
     if [[ "$line" =~ Display\ ([0-9]+) ]]; then
       skip=0
@@ -31,10 +38,9 @@ get_bus() {
     fi
 
     if [[ "$line" =~ I2C\ bus:\ */dev/i2c-([0-9]+) && $skip -eq 0 && -n "$found_serial" ]]; then
-      echo "${BASH_REMATCH[0]}"
-      if ! grep -q "^$found_serial=" "$cache_file"; then
-        echo "$found_serial=${BASH_REMATCH[1]}" >> "$cache_file"
-      fi
+      bus_num="${BASH_REMATCH[1]}"
+      echo "/dev/i2c-$bus_num"
+      echo "$found_serial=$bus_num:$now" >> "$cache_file"
       return
     fi
   done < <(ddcutil detect)
