@@ -8,7 +8,7 @@ display="${2:-$default_display}"
 step=5
 
 print_usage() {
-    echo "Usage: $0 <event> <display>"
+  echo "Usage: $0 <event> <display>"
 }
 
 if [ -z "$event" ]; then
@@ -18,41 +18,65 @@ if [ -z "$event" ]; then
 fi
 
 lock_system_volume() {
-    pactl set-sink-volume @DEFAULT_SINK@ 100%
+  amixer -D pulse sset Master 100%
 }
 
-get_host_volume() {
-    pactl get-sink-volume @DEFAULT_SINK@ | grep -Po '[0-9]+(?=%)' | head -1
+host_volume_up() {
+  amixer -D pulse sset Master "$step"%+
+}
+
+host_volume_down() {
+  amixer -D pulse sset Master "$step"%-
+}
+
+host_volume_mute_toggle() {
+  amixer -D pulse sset Master toggle
+}
+
+check_monitor() {
+  ddc-bus-get "$display" > /dev/null 2>&1
 }
 
 handle_volume_up() {
+  if check_monitor; then
+    lock_system_volume
     monitor-volume-set "$step" "$display"
+  else
+    host_volume_up
+  fi
 }
 
 handle_volume_down() {
+  if check_monitor; then
+    lock_system_volume
     monitor-volume-set "$((step * -1))" "$display"
+  else
+    host_volume_down
+  fi
 }
 
 handle_volume_mute() {
+  if check_monitor; then
     monitor-volume-mute
+  else
+    host_volume_mute_toggle
+  fi
 }
 
 handle_volume() {
-    local direction="$1"
+  local direction="$1"
 
-    if ddc-bus-get "$display" > /dev/null 2>&1 ; then
-        case "$direction" in
-            up)
-                handle_volume_up 
-                ;;
-            down)
-                handle_volume_down 
-                ;;
-            mute)
-                handle_volume_mute 
-                ;;
-        esac
-    fi
+  case "$direction" in
+    up)
+      handle_volume_up
+      ;;
+    down)
+      handle_volume_down
+      ;;
+    mute)
+      handle_volume_mute
+      ;;
+  esac
 }
 
 handle_volume "$event"

@@ -6,4 +6,4 @@ default_display=1
 display="${1:-$default_display}"
 vcp=10
 
-ddc-get "$vcp" "$display"
+ddc-vcp-get "$vcp" "$display"

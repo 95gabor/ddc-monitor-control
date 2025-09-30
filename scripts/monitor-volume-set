@@ -8,7 +8,7 @@ display="${2:-$default_display}"
 vcp=62
 
 print_usage() {
-    echo "Usage: $0 <adjustment> <display>"
+  echo "Usage: $0 <adjustment> <display>"
 }
 
 if [ -z "$volume_adjustment" ]; then
@@ -18,10 +18,10 @@ if [ -z "$volume_adjustment" ]; then
 fi
 
 bus=$(ddc-bus-get "$display")
-current_volume=$(ddc-get "$vcp" --bus "$bus")
+current_volume=$(ddc-vcp-get "$vcp" --bus "$bus")
 new_volume=$((current_volume + volume_adjustment))
 
 if [ "$new_volume" -gt 100 ]; then new_volume=100; fi
 if [ "$new_volume" -lt 0 ]; then new_volume=0; fi
 
-ddc-set "$vcp" "$new_volume" --bus "$bus"
+ddc-vcp-set "$vcp" "$new_volume" --bus "$bus"

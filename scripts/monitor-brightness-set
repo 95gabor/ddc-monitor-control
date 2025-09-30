@@ -8,7 +8,7 @@ display="${2:-$default_display}"
 vcp=10
 
 print_usage() {
-    echo "Usage: $0 <adjustment> <display>"
+  echo "Usage: $0 <adjustment> <display>"
 }
 
 if [ -z "$brightness_adjustment" ]; then
@@ -18,10 +18,10 @@ if [ -z "$brightness_adjustment" ]; then
 fi
 
 bus=$(ddc-bus-get "$display")
-current_brightness=$(ddc-get "$vcp" --bus "$bus")
+current_brightness=$(ddc-vcp-get "$vcp" --bus "$bus")
 new_brightness=$((current_brightness + brightness_adjustment))
 
 if [ "$new_brightness" -gt 100 ]; then new_brightness=100; fi
 if [ "$new_brightness" -lt 0 ]; then new_brightness=0; fi
 
-ddc-set "$vcp" "$new_brightness" --bus "$bus"
+ddc-vcp-set "$vcp" "$new_brightness" --bus "$bus"

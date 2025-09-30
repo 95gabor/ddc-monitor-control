@@ -6,46 +6,46 @@ cache_file="$HOME/.ddcutil_cache"
 touch "$cache_file"
 
 get_bus() {
-    local display="$1"
-    local bus
-    local skip=0
-    local found_serial=""
+  local display="$1"
+  local bus
+  local skip=0
+  local found_serial=""
 
-    bus=$(grep "^display_$display=" "$cache_file" | cut -d'=' -f2)
-    if [[ -n "$bus" ]]; then
-        echo "/dev/i2c-$bus"
-        return
+  bus=$(grep "^display_$display=" "$cache_file" | cut -d'=' -f2)
+  if [[ -n "$bus" ]]; then
+    echo "/dev/i2c-$bus"
+    return
+  fi
+
+  while IFS= read -r line; do
+    if [[ "$line" =~ Invalid\ display ]]; then
+      skip=1
+      found_serial=""
+      continue
     fi
 
-    while IFS= read -r line; do
-        if [[ "$line" =~ Invalid\ display ]]; then
-            skip=1
-            found_serial=""
-            continue
-        fi
+    if [[ "$line" =~ Display\ ([0-9]+) ]]; then
+      skip=0
+      [[ "${BASH_REMATCH[1]}" == "$display" ]] && found_serial="display_$display"
+      continue
+    fi
 
-        if [[ "$line" =~ Display\ ([0-9]+) ]]; then
-            skip=0
-            [[ "${BASH_REMATCH[1]}" == "$display" ]] && found_serial="display_$display"
-            continue
-        fi
+    if [[ "$line" =~ I2C\ bus:\ */dev/i2c-([0-9]+) && $skip -eq 0 && -n "$found_serial" ]]; then
+      echo "${BASH_REMATCH[0]}"
+      if ! grep -q "^$found_serial=" "$cache_file"; then
+        echo "$found_serial=${BASH_REMATCH[1]}" >> "$cache_file"
+      fi
+      return
+    fi
+  done < <(ddcutil detect)
 
-        if [[ "$line" =~ I2C\ bus:\ */dev/i2c-([0-9]+) && $skip -eq 0 && -n "$found_serial" ]]; then
-            echo "${BASH_REMATCH[0]}"
-            if ! grep -q "^$found_serial=" "$cache_file"; then
-                echo "$found_serial=${BASH_REMATCH[1]}" >> "$cache_file"
-            fi
-            return
-        fi
-    done < <(ddcutil detect)
-
-    echo "Display $display not found or unsupported!" >&2
-    exit 1
+  echo "Display $display not found or unsupported!" >&2
+  exit 1
 }
 
 extract_bus_number() {
-    local full_bus="$1"
-    echo "$full_bus" | grep -oP '[0-9]+$'
+  local full_bus="$1"
+  echo "$full_bus" | grep -oP '[0-9]+$'
 }
 
 display=${1:-1}

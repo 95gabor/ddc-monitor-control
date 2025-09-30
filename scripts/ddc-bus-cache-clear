@@ -1,0 +1,7 @@
+#!/bin/bash
+
+set -e
+
+cache_file="$HOME/.ddcutil_cache"
+
+rm -rf "$cache_file"

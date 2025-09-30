@@ -7,10 +7,10 @@ display="${1:-$default_display}"
 vcp="8D"
 
 bus=$(ddc-bus-get "$display")
-current=$(ddc-get "$vcp" --bus "$bus")
+current=$(ddc-vcp-get "$vcp" --bus "$bus")
 
 if [ "$current" = "x02" ]; then
-    ddc-set "$vcp" "1" --bus "$bus"
+  ddc-vcp-set "$vcp" "1" --bus "$bus"
 else
-    ddc-set "$vcp" "2" --bus "$bus"
+  ddc-vcp-set "$vcp" "2" --bus "$bus"
 fi
