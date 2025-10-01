@@ -3,6 +3,7 @@
 ## Requirements
 
 - [ddcutil](https://github.com/rockowitz/ddcutil)
+- [alsa - amixer](https://www.alsa-project.org/)
 
 ## Install
 
